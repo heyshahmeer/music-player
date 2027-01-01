@@ -14,6 +14,14 @@ export class DynamicArray<T> {
 
   get(i: number) { return this.items[i]; } // O(1)
 
+  remove(item: T) { // O(n): linear search, then shift left
+    let i = 0;
+    while (i < this.size && this.items[i] !== item) i++;
+    if (i === this.size) return;
+    for (; i < this.size - 1; i++) this.items[i] = this.items[i + 1];
+    this.size--;
+  }
+
   toArray() { // O(n)
     const out = new Array<T>(this.size);
     for (let i = 0; i < this.size; i++) out[i] = this.items[i];
@@ -43,6 +51,16 @@ export class Playlist<T> {
       this.head.prev = node;
     }
     return node;
+  }
+
+  remove(node: DNode<T>) { // O(1)
+    if (node.next === node) {
+      this.head = null;
+      return;
+    }
+    node.prev.next = node.next;
+    node.next.prev = node.prev;
+    if (this.head === node) this.head = node.next;
   }
 }
 
@@ -106,6 +124,17 @@ export class HashTable<V> {
     this.buckets[i] = new Node({ key, value }, this.buckets[i] ?? null);
   }
 
+  delete(key: number) { // O(1) average
+    const i = key % 31;
+    let prev: Node<{ key: number; value: V }> | null = null;
+    for (let n = this.buckets[i]; n; prev = n, n = n.next) {
+      if (n.value.key !== key) continue;
+      if (prev) prev.next = n.next;
+      else this.buckets[i] = n.next;
+      return;
+    }
+  }
+
   get(key: number): V | null {
     for (let n = this.buckets[key % 31]; n; n = n.next)
       if (n.value.key === key) return n.value.value;
@@ -147,4 +176,15 @@ export function binarySearch<T>(sorted: T[], text: string, title: (x: T) => stri
     } else low = mid + 1;
   }
   return found;
+}
+
+// Fisher-Yates shuffle: O(n)
+export function shuffle<T>(a: T[]) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const temp = a[i];
+    a[i] = a[j];
+    a[j] = temp;
+  }
+  return a;
 }

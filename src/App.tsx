@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { DynamicArray, Playlist, Queue, Stack, HashTable, mergeSort, binarySearch } from "./dsa/DoublyLinkedList";
+import { DynamicArray, Playlist, Queue, Stack, HashTable, mergeSort, binarySearch, shuffle } from "./dsa/DoublyLinkedList";
 import type { DNode } from "./dsa/DoublyLinkedList";
 
 type Song = { id: number; title: string; url: string };
@@ -29,13 +29,14 @@ export default function App() {
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const nextId = useRef(0);
   const refresh = () => setVersion((v) => v + 1);
 
   function addFiles(files: FileList | null) {
     if (!files) return;
     for (let i = 0; i < files.length; i++) {
       const song = {
-        id: store.library.size,
+        id: nextId.current++,
         title: files[i].name.replace(/\.[^.]+$/, ""),
         url: URL.createObjectURL(files[i]),
       };
@@ -58,29 +59,48 @@ export default function App() {
   const node = current ? store.nodes.get(current.id) : null;
 
   function next() {
-    const song = store.queue.dequeue() ?? node?.next.value ?? store.playlist.head?.value;
+    let song = store.queue.dequeue();
+    while (song && !store.nodes.get(song.id)) song = store.queue.dequeue(); // skip removed
+    song ??= node?.next.value ?? store.playlist.head?.value ?? null;
     if (song) play(song);
   }
 
   function previous() {
-    const song = store.history.pop() ?? node?.prev.value;
+    let song = store.history.pop();
+    while (song && !store.nodes.get(song.id)) song = store.history.pop();
+    song ??= node?.prev.value ?? null;
     if (song) play(song, false);
   }
 
   function ended() {
     const atEnd = node?.next === store.playlist.head;
-    if (!atEnd || repeat || store.queue.toArray().length > 0) next();
+    if (!atEnd || repeat || queued.length > 0) next();
   }
 
-  function sortSongs() {
-    const sorted = mergeSort(store.library.toArray(), byTitle);
+  function rebuild(order: Song[]) {
     const fresh = createStore();
     fresh.queue = store.queue;
     fresh.history = store.history;
     fresh.library = store.library;
-    for (let i = 0; i < sorted.length; i++)
-      fresh.nodes.set(sorted[i].id, fresh.playlist.append(sorted[i]));
+    for (let i = 0; i < order.length; i++)
+      fresh.nodes.set(order[i].id, fresh.playlist.append(order[i]));
     setStore(fresh);
+  }
+
+  function remove(song: Song) {
+    const target = store.nodes.get(song.id);
+    if (!target) return;
+    store.playlist.remove(target);
+    store.nodes.delete(song.id);
+    store.library.remove(song);
+    URL.revokeObjectURL(song.url);
+    if (current?.id === song.id) {
+      setCurrent(null);
+      setPlaying(false);
+      setTime(0);
+      setDuration(0);
+    }
+    refresh();
   }
 
   function search() {
@@ -101,7 +121,10 @@ export default function App() {
       n = n.next;
     } while (n !== head);
   }
-  const queued = store.queue.toArray();
+  const waiting = store.queue.toArray();
+  const queued: Song[] = [];
+  for (let i = 0; i < waiting.length; i++)
+    if (store.nodes.get(waiting[i].id)) queued[queued.length] = waiting[i];
 
   const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
@@ -169,7 +192,8 @@ export default function App() {
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && search()}
         />
-        <button onClick={sortSongs}>Sort</button>
+        <button onClick={() => rebuild(mergeSort(store.library.toArray(), byTitle))}>Sort</button>
+        <button onClick={() => rebuild(shuffle(store.library.toArray()))}>Shuffle</button>
         <button className={repeat ? "on" : ""} aria-pressed={repeat} onClick={() => setRepeat(!repeat)}>Repeat</button>
       </div>
 
@@ -178,6 +202,7 @@ export default function App() {
           <li key={s.id} className={s.id === current?.id ? "active" : ""}>
             <button className="title" onClick={() => play(s)}>{s.title}</button>
             <button onClick={() => { store.queue.enqueue(s); refresh(); }}>Queue</button>
+            <button aria-label={`Remove ${s.title}`} onClick={() => remove(s)}>Remove</button>
           </li>
         ))}
       </ul>
