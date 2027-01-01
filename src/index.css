@@ -1,0 +1,38 @@
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700&display=swap");
+
+:root {
+  --paper: #faf6ef;
+  --ink: #17261f;
+  --muted: #64756c;
+  --line: #e9e0d2;
+  --accent: #e4572e;
+  color-scheme: light;
+  font-family: Nunito, system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+}
+body { margin: 0; }
+main { max-width: 480px; margin: 0 auto; padding: 32px 20px; }
+header { display: flex; justify-content: space-between; align-items: center; }
+h1, .now { font-family: Fredoka, Nunito, sans-serif; }
+h1 { font-size: 2.6rem; margin: 0; }
+button, input { font: inherit; color: inherit; }
+button, .add { background: none; border: 0; cursor: pointer; padding: 8px 10px; font-size: .9rem; }
+.add { background: var(--ink); color: var(--paper); border-radius: 99px; padding: 8px 18px; }
+.add input { position: absolute; opacity: 0; width: 1px; }
+.add:focus-within, button:focus-visible { outline: 2px solid var(--accent); }
+.deck { text-align: center; padding: 56px 0 32px; }
+.now { font-size: 2.2rem; font-weight: 600; margin: 0 0 32px; overflow-wrap: anywhere; }
+.seek { width: 100%; accent-color: var(--accent); }
+.times { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); }
+.controls { display: flex; justify-content: center; align-items: center; gap: 24px; margin-top: 16px; }
+.play { width: 80px; height: 80px; border-radius: 50%; background: var(--ink); color: var(--paper); }
+.tools { display: flex; gap: 4px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.tools input { flex: 1; min-width: 0; border: 0; background: none; font-size: .9rem; }
+.tools .on, .active .title { color: var(--accent); font-weight: 600; }
+ul { list-style: none; padding: 0; margin: 0; }
+li { display: flex; border-bottom: 1px solid var(--line); }
+li button { color: var(--muted); padding: 14px 8px; }
+li .title { flex: 1; text-align: left; color: var(--ink); overflow-wrap: anywhere; }
+li.active .title { color: var(--accent); }
+.queue { font-size: .85rem; color: var(--muted); }
